@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <link rel="icon" type="image/x-icon" href="corn.ico">
+    <title>Fuzzy Logic Crop Yield Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root{
+         
+            --accent: #dc2626;
+            --accent-light: #f87171;
+            
+            /* Light Theme */
+            --bg-body: #f7f7f7;
+            --bg-card: #ffffff;
+            --text-primary: #1f2937;
+            --card-border-light: #e0e0e0;
+            --table-border-light: #e5e7eb; 
+            --muted-light: #6b7280;
+            --card-shadow-light: 0 10px 30px rgba(0,0,0,0.08);
+
+            /* Dark Theme */
+            --bg-dark: #121212;
+            --bg-card-dark: #1e1e1e;
+            --text-dark: #e5e7eb;
+            --card-border-dark: #374151;
+            --table-border-dark: #2a2a2a;
+            --muted-dark: #9ca3af;
+            --card-shadow-dark: 0 10px 30px rgba(0,0,0,0.5);
+            
+            /* Shared */
+            --muted: var(--muted-light);
+            --btn-text: #fff;
+        }
+
+        /* Base Styles */
+        * {box-sizing:border-box}
+        body{
+            font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Arial; 
+            background:var(--bg-body); 
+            color:var(--text-primary); 
+            margin:0; 
+            padding:28px 28px 18px 28px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        
+        /* New Container for organization and centering */
+        .main-container {
+            max-width: 1600px; /* Increased max width for more space */
+            margin: 0 auto; /* Center the container */
+        }
+
+        .card{
+            background:var(--bg-card); 
+            border:1px solid var(--card-border-light); 
+            padding:24px; 
+            border-radius:18px; 
+            box-shadow: var(--card-shadow-light);
+            transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+            overflow: hidden; 
+        }
+        
+        /* Typography and Spacing */
+        h1{margin:0;font-size:26px;color:var(--accent); font-weight: 700;}
+        h2{font-size:18px; color: var(--text-primary); margin-top: 0; font-weight: 600;}
+        p.lead, .small, footer, label, .rules, .value { color: var(--muted); }
+        p.lead{margin:8px 0 24px; font-size: 1.05rem; max-width: 900px; line-height: 1.6;}
+        .small{font-size:12px; color: var(--muted);}
+        label{display:block;font-size:13px;margin-bottom:6px; font-weight: 600; color: var(--text-primary);}
+        .card.chatbot-card label { color: var(--muted); } 
+
+        /* Hero Section */
+        .hero {
+            margin-bottom: 30px; 
+            border-bottom: 1px solid var(--card-border-light); 
+            padding-bottom: 20px;
+        }
+
+        /* Controls */
+        select, input[type=text] {
+            padding: 12px; 
+            border-radius: 10px;
+            border: 1px solid var(--card-border-light);
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+            display: block;
+            width: 100%;
+            margin-top: 4px;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        select:focus, input[type=text]:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2); /* Red focus ring */
+        }
+        .row{display:flex;gap:15px;align-items:center; margin-top: 8px;}
+        input[type=range]{width:100%; cursor: pointer; height: 5px; background: var(--table-border-light); border-radius: 5px;}
+        .value{min-width:70px;text-align:right;font-weight:700; font-size: 18px; color: var(--text-primary);}
+        .result{
+            font-size:22px;
+            margin-top:20px; 
+            padding-top: 15px; 
+            border-top: 1px solid var(--table-border-light);
+            font-weight: 600;
+        }
+        .rules ul { margin-top: 6px; padding-left: 20px; font-size: 13px; line-height: 1.6; color: var(--muted);}
+        
+        /* Buttons - Red Themed */
+        .btn{
+            background: var(--accent);
+            background-image: linear-gradient(to right, var(--accent), #ef4444); /* Subtle red gradient */
+            color:var(--btn-text); 
+            padding:12px 20px;
+            border-radius:10px;
+            border:none;
+            cursor:pointer;
+            font-weight:600;
+            transition: background-color 0.2s, opacity 0.2s, box-shadow 0.2s, transform 0.1s;
+        }
+        .btn:hover:not(:disabled) {
+            opacity: 0.95;
+            box-shadow: 0 6px 15px rgba(220, 38, 38, 0.4); /* Red shadow */
+            transform: translateY(-1px);
+        }
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+            box-shadow: 0 2px 5px rgba(220, 38, 38, 0.4);
+        }
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background-image: none;
+        }
+        
+        /* Layout Grid - Prioritizing Chart Size */
+        .wrap{
+            display:grid;
+            /* Input (1fr), Chart (1.5fr), Chat (1fr) - gives chart more space */
+            grid-template-columns: 1fr 1.5fr 1fr; 
+            gap: 30px; 
+            align-items: stretch;
+        }
+        
+        /* Chart & Chat Card adjustments for height */
+        .chart-card{
+            display:flex;
+            flex-direction: column;
+            min-height: 520px; 
+        }
+        #mfChart {
+            flex-grow: 1; 
+            max-height: 450px;
+        }
+        .chart-info-row {
+            display:flex;
+            gap:12px;
+            align-items:center;
+            padding-top: 15px;
+            border-top: 1px solid var(--table-border-light);
+        }
+        .chart-info-row .btn {
+            /* Keep Reset Button a contrasting color (Blue) for high visibility */
+            background:#3b82f6; 
+            background-image: linear-gradient(to right, #3b82f6, #60a5fa);
+        }
+        .chart-info-row .btn:hover:not(:disabled) {
+            box-shadow: 0 6px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Responsive adjustments for cleaner layout */
+        @media (max-width:1300px){
+            .wrap{
+                /* Switch to 2 columns: Input | Chart */
+                grid-template-columns: 1fr 1fr;
+            }
+            .chatbot-card {
+                /* Chat spans both columns at this size, moving it to the bottom */
+                grid-column: 1 / span 2; 
+                min-height: 400px;
+            }
+            .chart-card {
+                min-height: 450px;
+            }
+        } 
+        @media (max-width:850px){
+            body { padding: 15px; }
+            .toggle-container { top: 15px; right: 15px; }
+            .wrap{
+                /* Single column stack for mobile */
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            .chatbot-card {
+                grid-column: span 1; 
+            }
+        }
+        
+        /* Dark Mode */
+        body.dark-mode {
+            background:var(--bg-dark);
+            color:var(--text-dark);
+            --muted: var(--muted-dark); 
+            --text-primary: var(--text-dark);
+        }
+        body.dark-mode .card {
+            background: var(--bg-card-dark);
+            border: 1px solid var(--card-border-dark);
+            box-shadow: var(--card-shadow-dark);
+        }
+        body.dark-mode h2, body.dark-mode .value, body.dark-mode input[type=text], body.dark-mode label {
+            color: var(--text-dark);
+        }
+        body.dark-mode .hero {
+            border-bottom: 1px solid var(--card-border-dark);
+        }
+        body.dark-mode .result, body.dark-mode .chart-info-row {
+             border-top: 1px solid var(--card-border-dark);
+        }
+        body.dark-mode input[type=range] {
+            background: var(--card-border-dark);
+        }
+
+        /* --- FIX: High Contrast Input in Dark Mode (Black text on White background) --- */
+        body.dark-mode select, 
+        body.dark-mode input[type=text] {
+            background-color: var(--bg-card); /* Enforce white background (from light mode definition) */
+            color: #1f2937; /* Force dark text (from light mode's --text-primary) */
+            border-color: var(--card-border-light); /* Use light border for separation */
+        }
+        body.dark-mode select:focus, 
+        body.dark-mode input[type=text]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.4); 
+        }
+       
+
+        /* Dark Mode Toggle Styling */
+        .toggle-container {
+            position: absolute;
+            top: 28px;
+            right: 28px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--muted);
+            z-index: 10;
+        }
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--muted);
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--accent-light); /* Light Red/Salmon when on */
+        }
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+        /* End Toggle Styles */
+
+
+        /* Chatbot specific styles */
+        .chatbot-card {
+            display: flex;
+            flex-direction: column;
+            min-height: 520px; 
+        }
+        #chatArea {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .message {
+            padding: 12px 16px;
+            border-radius: 18px;
+            max-width: 90%;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+        .user-message {
+            background-color: var(--accent); /* Red user message bubble */
+            color: var(--btn-text);
+            margin-left: auto;
+            border-bottom-right-radius: 6px;
+        }
+        .model-message {
+            background-color: var(--table-border-light); 
+            color: var(--text-primary);
+            margin-right: auto;
+            border-bottom-left-radius: 6px;
+        }
+        body.dark-mode .model-message {
+            background-color: var(--card-border-dark);
+            color: var(--text-dark);
+        }
+        .chat-input-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .loading-indicator {
+            display: none;
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 5px;
+            font-style: italic;
+        }
+        .loading-indicator.visible {
+            display: block;
+        }
+        .model-message p:first-child, .model-message p:last-child {
+            margin: 0;
+        }
+        
+        /* Footer */
+        footer{margin-top:30px;font-size:12px; line-height: 1.6; text-align: center;}
+    </style>
+</head>
+<body>
+    <div class="toggle-container">
+        <label for="darkModeToggle">Dark Mode</label>
+        <label class="toggle-switch">
+            <input type="checkbox" id="darkModeToggle">
+            <span class="slider"></span>
+        </label>
+    </div>
+    
+    <div class="main-container">
+        <header class="hero">
+            <h1>Fuzzy Logic Crop Yield Simulator</h1>
+            <p class="lead">A practical demonstration of a **Mamdani Fuzzy Inference System**. Use the sliders to input crisp values for rainfall and fertilizer, and observe the estimated crop yield (tons/ha) derived from the aggregated fuzzy sets.</p>
+        </header>
+
+        <div class="wrap">
+            <div class="card">
+                <h2>Simulator Controls</h2>
+                <div style="margin-bottom:25px">
+                    <label for="mfType">Membership Function Type</label>
+                    <select id="mfType">
+                        <option value="triangular">Triangular (trimf)</option>
+                        <option value="gaussian">Gaussian (gaussmf)</option>
+                        <option value="bell">Bell-Shaped (gbellmf)</option>
+                    </select>
+                </div>
+                
+                <div id="mfParamsDisplay" style="margin-bottom:25px; padding: 12px; background: var(--table-border-light); border-radius: 10px; font-size: 13px;">
+                    <!-- Membership Function Parameters will be displayed here -->
+                </div>
+
+                <div>
+                    <label>Rainfall (mm)</label>
+                    <div class="row">
+                        <input id="rain" type="range" min="200" max="500" step="1" value="300">
+                        <div class="value" id="rainVal">300</div>
+                    </div>
+                    <div class="small">Data range: 200 - 500 mm</div>
+                </div>
+
+                <div style="margin-top:25px">
+                    <label>Fertilizer (kg)</label>
+                    <div class="row">
+                        <input id="fert" type="range" min="50" max="110" step="1" value="70">
+                        <div class="value" id="fertVal">70</div>
+                    </div>
+                    <div class="small">Data range: 50 - 110 kg</div>
+                </div>
+
+                <div style="margin-top:30px">
+                    <button id="calcBtn" class="btn" style="width: 100%;">Calculate Fuzzy Estimate</button>
+                </div>
+
+                <div class="result" id="resultArea">Estimated yield: <strong id="yieldVal">—</strong> tons/ha</div>
+            </div>
+
+            <div class="card chart-card">
+                <h2 style="margin-bottom: 5px;">Aggregated Fuzzy Output</h2>
+                <canvas id="mfChart"></canvas>
+                <div class="chart-info-row">
+                    <div class="small">Colored lines = Output MFs; Shaded area = Aggregated Output (Teal); Red dot = Defuzzified Centroid (Final Crisp Result).</div>
+                    <div style="margin-left:auto"><button id="resetBtn" class="btn">Reset</button></div>
+                </div>
+            </div>
+            
+            <!-- Chatbot Feature Card -->
+            <div class="card chatbot-card">
+                <h2 style="color: var(--accent);">Simulator Assistant (AI)</h2>
+                <div id="chatArea">
+                    <div class="message model-message">
+                        <p>Hello! I'm here to help you understand this simulator. Ask me about **Fuzzy Logic**, the **Rules**, or how the **Membership Functions** work!</p>
+                    </div>
+                </div>
+                <div id="loadingIndicator" class="loading-indicator">Assistant is thinking...</div>
+                <div class="chat-input-row">
+                    <input type="text" id="chatInput" placeholder="Ask a question about the system..." onkeydown="if(event.key==='Enter') document.getElementById('sendBtn').click();">
+                    <button id="sendBtn" class="btn" style="padding-left: 14px; padding-right: 14px;">Send</button>
+                </div>
+                
+                <div class="rules" style="margin-top: 15px;">
+                    <strong>Fuzzy Rules:</strong>
+                    <ul style="margin-top: 0; line-height: 1.2;">
+                        <li>IF R Low AND F Low THEN Y Low</li>
+                        <li>IF R Low AND F Med THEN Y Low</li>
+                        <li>IF R Med AND F Med THEN Y Med</li>
+                        <li>IF R High AND F High THEN Y High</li>
+                        <li>IF R High AND F Med THEN Y High</li>
+                        <li>IF R Med AND F Low THEN Y Low</li>
+                        <li>IF R Med AND F High THEN Y High</li>
+                    </ul>
+                </div>
+            </div>
+            <!-- End Chatbot Feature Card -->
+
+        </div>
+    </div> <!-- End main-container -->
+
+    <footer>
+        Developed by: Shan Silvestrece & Alec Badana<br>
+        Instructor: Deborah Brosas<br>
+        Course: Data Mining and Analytics<br>
+        <div style="margin-top: 8px;">Fuzzy engine: <span id="mfTypeFooter">Triangular MFs</span>, Mamdani implication (min), rule aggregation (max), centroid defuzzification (sampling).</div>
+    </footer>
+
+<script>
+// -------------------- Membership helpers --------------------
+// Triangular Membership Function (trimf): (a, b, c)
+function tri(x,a,b,c){
+    if(x<=a || x>=c) return 0;
+    if(x===b) return 1;
+    if(x>a && x<b) return (x-a)/(b-a);
+    return (c-x)/(c-b);
+}
+
+// Gaussian Membership Function (gaussmf): (c, sigma)
+function gauss(x, c, sigma){
+    return Math.exp(-Math.pow(x - c, 2) / (2 * Math.pow(sigma, 2)));
+}
+
+// Generalized Bell Membership Function (gbellmf): (a, b, c)
+function gbell(x, a, b, c){
+    return 1 / (1 + Math.pow(Math.abs((x - c) / a), 2 * b));
+}
+
+
+// Function to select the appropriate MF based on user choice
+function getMF(type, x, ...params) {
+    if (type === 'gaussian') {
+        return gauss(x, ...params);
+    }
+    if (type === 'bell') {
+        return gbell(x, ...params);
+    }
+    // Default to Triangular MF
+    return tri(x, ...params); 
+}
+
+// Get the currently selected MF type
+function getCurrentMFType() {
+    return document.getElementById('mfType').value;
+}
+
+// Base parameters for all MFs 
+const mfShapes = {
+    // Note: Parameter ranges are set based on the dataset ranges (Rain: 200-500, Fert: 50-110, Yield: 2.1-4.1)
+    // [Tri a, Tri b, Tri c]
+    // [c, sigma] for Gaussian (c=center, sigma=width)
+    // [a, b, c] for Bell (a=width, b=slope, c=center)
+    rain: {
+        low:    {tri: [150, 200, 300], gauss: [200, 30], bell: [50, 2, 200]},
+        med:    {tri: [250, 350, 450], gauss: [350, 35], bell: [50, 2, 350]},
+        high:   {tri: [350, 450, 600], gauss: [450, 45], bell: [50, 2, 450]}
+    },
+    fert: {
+        low:    {tri: [30, 50, 70], gauss: [50, 8], bell: [15, 2, 50]},
+        med:    {tri: [60, 80, 100], gauss: [80, 10], bell: [15, 2, 80]},
+        high:   {tri: [90, 110, 150], gauss: [110, 12], bell: [15, 2, 110]}
+    },
+    yield: {
+        low:    {tri: [1.5, 2.0, 2.8], gauss: [2.0, 0.2], bell: [0.3, 2, 2.0]},
+        med:    {tri: [2.6, 3.2, 3.8], gauss: [3.2, 0.25], bell: [0.3, 2, 3.2]},
+        high:   {tri: [3.6, 4.1, 4.6], gauss: [4.1, 0.3], bell: [0.3, 2, 4.1]}
+    }
+};
+
+// Function to get the correct parameters for the chosen MF type
+function getMFParams(varName, label, type) {
+    const baseParams = mfShapes[varName][label];
+
+    if (type === 'gaussian') {
+        return baseParams.gauss;
+    }
+    if (type === 'bell') {
+        return baseParams.bell;
+    }
+    
+    // Default: Triangular
+    return baseParams.tri;
+}
+
+
+// Input MFs for Rainfall (mm): Low, Medium, High
+function rainMFs(x){
+    const type = getCurrentMFType();
+    return {
+        low: getMF(type, x, ...getMFParams('rain', 'low', type)),
+        med: getMF(type, x, ...getMFParams('rain', 'med', type)),
+        high: getMF(type, x, ...getMFParams('rain', 'high', type))
+    };
+}
+
+// Input MFs for Fertilizer (kg): Low, Medium, High
+function fertMFs(x){
+    const type = getCurrentMFType();
+    return {
+        low: getMF(type, x, ...getMFParams('fert', 'low', type)),
+        med: getMF(type, x, ...getMFParams('fert', 'med', type)),
+        high: getMF(type, x, ...getMFParams('fert', 'high', type))
+    };
+}
+
+// Output MFs for Yield (tons/ha): Low, Medium, High
+function yieldMFs(x){
+    const type = getCurrentMFType();
+    return {
+        low: getMF(type, x, ...getMFParams('yield', 'low', type)),
+        med: getMF(type, x, ...getMFParams('yield', 'med', type)),
+        high: getMF(type, x, ...getMFParams('yield', 'high', type))
+    };
+}
+
+// Rules definition
+const rulesArray = [
+    {r:'low', f:'low',  y:'low'},
+    {r:'low', f:'med',  y:'low'},
+    {r:'med', f:'med',  y:'med'},
+    {r:'high',f:'high', y:'high'},
+    {r:'high',f:'med',  y:'high'},
+    {r:'med', f:'low',  y:'low'},
+    {r:'med', f:'high', y:'high'}
+];
+
+// Inference: Mamdani (min for implication), aggregate with max
+function infer(rainVal, fertVal){
+    const rMF = rainMFs(rainVal);
+    const fMF = fertMFs(fertVal);
+    const fired = rulesArray.map(rule => {
+        const alpha = Math.min(rMF[rule.r], fMF[rule.f]);
+        return {rule,alpha};
+    });
+    return fired;
+}
+
+// Defuzzify using centroid: sample universe for yield
+function defuzzify(fired){
+    const xMin = 1.4, xMax = 4.8; 
+    const N = 800; 
+    let num=0, den=0;
+    const xs = new Array(N);
+    const agg = new Array(N).fill(0);
+    for(let i=0;i<N;i++){
+        const x = xMin + (xMax-xMin)*i/(N-1);
+        xs[i]=x;
+        const base = yieldMFs(x);
+        let a = 0;
+        for(const f of fired){
+            const ylab = f.rule.y; 
+            a = Math.max(a, Math.min(f.alpha, base[ylab] || 0));
+        }
+        agg[i]=a;
+        num += x*a;
+        den += a;
+    }
+    const centroid = den===0 ? (xs[Math.floor(N/2)]) : (num/den);
+    return {centroid, xs, agg};
+}
+
+// -------------------- UI wiring & chart --------------------
+const rain = document.getElementById('rain');
+const fert = document.getElementById('fert');
+const rainVal = document.getElementById('rainVal');
+const fertVal = document.getElementById('fertVal');
+const calcBtn = document.getElementById('calcBtn');
+const yieldVal = document.getElementById('yieldVal');
+const resetBtn = document.getElementById('resetBtn');
+const mfTypeSelect = document.getElementById('mfType'); 
+const mfTypeFooter = document.getElementById('mfTypeFooter'); 
+const mfParamsDisplay = document.getElementById('mfParamsDisplay');
+const chatArea = document.getElementById('chatArea');
+const chatInput = document.getElementById('chatInput');
+const sendBtn = document.getElementById('sendBtn');
+const loadingIndicator = document.getElementById('loadingIndicator');
+
+// Dark Mode Toggle
+const darkModeToggle = document.getElementById('darkModeToggle');
+const body = document.body;
+
+function setChartColors(isDark) {
+    if (!mfChart) return;
+    const computedStyle = getComputedStyle(document.documentElement);
+    // Use the new accent color (red) for the centroid dot
+    const computedAccentColor = computedStyle.getPropertyValue('--accent').trim(); 
+    const computedMutedColor = computedStyle.getPropertyValue('--muted').trim();
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+    const mutedColor = computedMutedColor || '#6b7280';
+
+    // Update scales and legend text colors
+    mfChart.options.scales.x.grid.color = gridColor;
+    mfChart.options.scales.x.ticks.color = mutedColor;
+    mfChart.options.scales.x.title.color = mutedColor;
+    mfChart.options.scales.y.grid.color = gridColor;
+    mfChart.options.scales.y.ticks.color = mutedColor;
+    mfChart.options.scales.y.title.color = mutedColor;
+    mfChart.options.plugins.legend.labels.color = mutedColor;
+
+    // Aggregation area color (Teal/Blue shade - kept for contrast against red theme)
+    mfChart.data.datasets[3].backgroundColor = isDark ? 'rgba(52, 211, 153, 0.2)' : 'rgba(52, 211, 153, 0.12)';
+    mfChart.data.datasets[3].borderColor = isDark ? 'rgba(52, 211, 153, 0.7)' : 'rgba(52, 211, 153, 0.5)';
+    
+    // Centroid dot color (Primary Accent Red)
+    mfChart.data.datasets[4].pointBackgroundColor = computedAccentColor;
+
+    mfChart.update();
+}
+
+// Initial check for system preference or saved state
+const savedTheme = localStorage.getItem('theme');
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+    body.classList.add('dark-mode');
+    darkModeToggle.checked = true;
+}
+
+darkModeToggle.addEventListener('change', (e) => {
+    if (e.target.checked) {
+        body.classList.add('dark-mode');
+        localStorage.setItem('theme', 'dark');
+        setChartColors(true);
+    } else {
+        body.classList.remove('dark-mode');
+        localStorage.setItem('theme', 'light');
+        setChartColors(false);
+    }
+});
+
+function updateMFParamsDisplay() {
+    const type = getCurrentMFType();
+    const typeName = mfTypeSelect.options[mfTypeSelect.selectedIndex].text;
+    
+    let paramLabels = [];
+
+    if (type === 'triangular') {
+        paramLabels = ['a', 'b', 'c']; // a, b, c define the shape
+    } else if (type === 'gaussian') {
+        paramLabels = ['c', 'σ']; // c=center, sigma=standard deviation
+    } else if (type === 'bell') {
+        paramLabels = ['a', 'b', 'c']; // a=width, b=slope, c=center
+    }
+    
+    let html = `<div style="color:var(--text-primary); margin-bottom: 8px;"><strong>Parameters for Current MF (${typeName}):</strong></div>`;
+    
+    const variables = ['rain', 'fert'];
+    const labels = ['low', 'med', 'high'];
+    const varNames = { rain: 'Rainfall (mm)', fert: 'Fertilizer (kg)' };
+
+    variables.forEach(varName => {
+        html += `<div style="margin-bottom: 6px; border-bottom: 1px dashed var(--card-border-light); padding-bottom: 2px;">**${varNames[varName]}**</div>`;
+        
+        labels.forEach(label => {
+            const params = getMFParams(varName, label, type);
+            // Format parameters to one decimal place if they are numbers
+            const paramText = params.map((p, i) => `${paramLabels[i]}=${typeof p === 'number' ? p.toFixed(1) : p}`).join(', ');
+            html += `<div style="margin-left: 10px; margin-bottom: 4px; color: var(--muted);">• ${label.charAt(0).toUpperCase() + label.slice(1)}: (${paramText})</div>`;
+        });
+    });
+
+    mfParamsDisplay.innerHTML = html;
+}
+
+rain.addEventListener('input', ()=>{rainVal.textContent = rain.value});
+fert.addEventListener('input', ()=>{fertVal.textContent = fert.value});
+
+// Event listener for MF type change
+mfTypeSelect.addEventListener('change', () => {
+    mfTypeFooter.textContent = mfTypeSelect.options[mfTypeSelect.selectedIndex].text + 's';
+    updateMFParamsDisplay();
+    computeAndShow();
+});
+
+// Chart.js plot showing MFs and aggregated output
+const ctx = document.getElementById('mfChart').getContext('2d');
+let mfChart = null;
+
+function makeChart(rainValN, fertValN, inferResult, defuz){
+    const isDark = body.classList.contains('dark-mode');
+    const computedStyle = getComputedStyle(document.documentElement);
+    const computedAccentColor = computedStyle.getPropertyValue('--accent').trim(); 
+    const computedMutedColor = computedStyle.getPropertyValue('--muted').trim();
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)';
+    const mutedColor = computedMutedColor || '#6b7280';
+
+
+    // Prepare samples for plotting
+    const xOut = defuz.xs;
+    const outLow = xOut.map(x=>yieldMFs(x).low);
+    const outMed = xOut.map(x=>yieldMFs(x).med);
+    const outHigh = xOut.map(x=>yieldMFs(x).high);
+    const agg = defuz.agg;
+
+    const mfType = getCurrentMFType();
+    // Use 0.0 tension for non-smooth MFs (Triangular) and 0.4 for smooth ones
+    const tensionValue = (mfType === 'triangular') ? 0.0 : 0.4;
+
+    const datasets = [
+        // Fixed colors for MF lines for consistent distinction: Blue, Amber, Red
+        {label:'Yield Low MF', data:outLow, tension:tensionValue, fill:false, stepped:false, borderColor: '#3b82f6', borderWidth: 1.5}, 
+        {label:'Yield Medium MF', data:outMed, tension:tensionValue, fill:false, stepped:false, borderColor: '#f59e0b', borderWidth: 1.5}, 
+        {label:'Yield High MF', data:outHigh, tension:tensionValue, fill:false, stepped:false, borderColor: '#ef4444', borderWidth: 1.5}, 
+        // Aggregated Output color is set in setChartColors for theme compatibility
+        {label:'Aggregated Output', data:agg, tension:0.1, fill:'start', borderDash:[5,3], borderWidth: 2} 
+    ];
+
+    const labels = xOut.map(x=>x.toFixed(2));
+    if(mfChart) mfChart.destroy();
+    mfChart = new Chart(ctx, {
+        type:'line',
+        data:{labels, datasets},
+        options:{
+            responsive: true,
+            maintainAspectRatio: false, 
+            animation:false,
+            plugins:{
+                legend:{
+                    display:true,
+                    labels: { color: mutedColor }
+                }
+            },
+            scales:{
+                x:{
+                    display:true,
+                    title:{display:true,text:'Yield (tons/ha)', color: mutedColor},
+                    grid: { color: gridColor },
+                    ticks: { color: mutedColor }
+                }, 
+                y:{
+                    display:true,
+                    title:{display:true,text:'Membership Value (µ)', color: mutedColor}, 
+                    min:0, 
+                    max:1.05, 
+                    grid: { color: gridColor },
+                    ticks: { color: mutedColor, stepSize: 0.2 }
+                }
+            }
+        }
+    });
+
+    // draw a red dot for centroid by adding an annotation-like dataset
+    mfChart.data.datasets.push({
+        label:'Centroid',
+        data: xOut.map((x,i)=>({x:x, y: (x.toFixed(2) == defuz.centroid.toFixed(2) ? 1.0 : null)})).filter(d=>d.y!==null),
+        pointBackgroundColor: computedAccentColor, pointRadius:8, showLine:false
+    });
+    setChartColors(isDark); // Apply dynamic colors
+    mfChart.update();
+}
+
+function computeAndShow(){
+    const rVal = Number(rain.value);
+    const fVal = Number(fert.value);
+    const fired = infer(rVal,fVal);
+    const def = defuzzify(fired);
+    const est = Math.round(def.centroid*100)/100;
+    yieldVal.textContent = est.toFixed(2);
+    makeChart(rVal,fVal,fired,def);
+}
+
+calcBtn.addEventListener('click', ()=>{
+    computeAndShow();
+});
+
+resetBtn.addEventListener('click', ()=>{
+    rain.value=300; fert.value=70; rainVal.textContent='300'; fertVal.textContent='70'; yieldVal.textContent='—'; 
+    mfTypeSelect.value = 'triangular';
+    mfTypeFooter.textContent = 'Triangular MFs';
+    if(mfChart) mfChart.destroy();
+    updateMFParamsDisplay(); // Reset and update MF params display
+    computeAndShow();
+});
+
+
+// -------------------- Chatbot Logic --------------------
+
+// System context setup (using rules from the UI)
+const rulesListItems = document.querySelectorAll('.rules li');
+const formattedRules = Array.from(rulesListItems).map(li => li.textContent).join('; ');
+const formattedDataset = `Rainfall: [200, 250, 300, 350, 400, 450, 500] mm. Fertilizer: [50, 60, 70, 80, 90, 100, 110] kg. Yield: [2.1, 2.5, 2.9, 3.3, 3.6, 3.9, 4.1] tons/ha.`;
+
+// Initial history setup
+let chatHistory = [{
+    role: "system",
+    parts: [{
+        text: `You are an expert assistant for a Fuzzy Logic Crop Yield Simulator. Your answers must be concise and directly address the user's question, drawing upon the provided context.
+        The current simulator uses the Mamdani method with Centroid defuzzification.
+        Fuzzy Rules: ${formattedRules}
+        Sample Dataset (For Context): ${formattedDataset}
+        Current MF Type (Triangular, Gaussian, or Bell) is shown in the UI and changes the shape of the fuzzy sets.
+        Explain concepts clearly for a Data Mining and Analytics student.`
+    }]
+}];
+
+
+function addMessage(text, sender) {
+    const messageDiv = document.createElement('div');
+    messageDiv.classList.add('message', sender === 'user' ? 'user-message' : 'model-message');
+    // Simple markdown conversion for paragraphs
+    messageDiv.innerHTML = text.replace(/\n\n/g, '</p><p>').replace(/\n/g, '<br>');
+    if (messageDiv.children.length === 0) {
+        // Wrap content in <p> if it wasn't already markdown
+        messageDiv.innerHTML = `<p>${messageDiv.innerHTML}</p>`;
+    }
+
+    chatArea.appendChild(messageDiv);
+    chatArea.scrollTop = chatArea.scrollHeight; // Auto-scroll to the bottom
+
+    // Update history for context 
+    if (sender !== 'system') {
+        chatHistory.push({
+            role: sender === 'user' ? 'user' : 'model',
+            parts: [{ text: text }]
+        });
+    }
+}
+
+async function sendMessage() {
+    const userPrompt = chatInput.value.trim();
+    if (!userPrompt) return;
+
+    // 1. Display user message
+    addMessage(userPrompt, 'user');
+    chatInput.value = '';
+    sendBtn.disabled = true;
+    loadingIndicator.classList.add('visible');
+
+    // 2. Prepare API call (if apiKey is set). If not, use local fallback assistant.
+    const apiKey = ""; // <-- Paste your Google API key here to enable Gemini replies
+
+    // Simple local assistant fallback (runs when no apiKey is configured or when the API fails)
+    function localAssistantResponse(prompt) {
+        const p = prompt.toLowerCase();
+        // Direct keyword answers
+        if (p.includes('rule') || p.includes('rules')) {
+            return `The simulator uses these fuzzy rules: ${formattedRules}`;
+        }
+        if (p.includes('mamdani') || p.includes('implication') || p.includes('aggregate') || p.includes('defuzz')) {
+            return `This simulator uses Mamdani inference: implication by min(), aggregation by max(), and centroid defuzzification (sampling). The numeric estimate you see is the centroid of the aggregated output membership function.`;
+        }
+        if (p.includes('membership') || p.includes('mf') || p.includes('triangular') || p.includes('gaussian') || p.includes('bell')) {
+            const type = getCurrentMFType();
+            return `Membership functions are currently set to: ${mfTypeSelect.options[mfTypeSelect.selectedIndex].text}. Parameters are shown in the "Parameters" box. Triangular uses (a,b,c), Gaussian uses (center,σ), Bell uses (a,b,c).`;
+        }
+        if (p.includes('rain') || p.includes('fert') || p.includes('slider')) {
+            return `Use the Rainfall and Fertilizer sliders on the left to provide crisp inputs. Click "Calculate Fuzzy Estimate" to run inference and update the chart and estimated yield.`;
+        }
+        if (p.includes('reset') || p.includes('default')) {
+            return `Click Reset to restore default slider values and membership function type.`;
+        }
+        // Default helpful response
+        return `I can explain the rules, membership functions, and how defuzzification works. Try asking: "How are the rules applied?", "What are membership functions?", or "How is the yield computed for rainfall=300, fertilizer=70?"`;
+    }
+
+    // If no API key is configured, use the local assistant immediately
+    if (!apiKey || apiKey.trim() === "") {
+        // small delay to feel natural
+        await new Promise(r => setTimeout(r, 350));
+        const responseText = localAssistantResponse(userPrompt);
+        loadingIndicator.classList.remove('visible');
+        sendBtn.disabled = false;
+        addMessage(responseText, 'model');
+        return;
+    }
+
+    // If an apiKey exists, continue with the remote API attempt
+    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+    // API payload uses the full chat history (including system prompt)
+    const payload = {
+        contents: chatHistory,
+        tools: [{ "google_search": {} }],
+    };
+
+    // 3. API Fetch with Retry Logic
+    let responseText = "Sorry, I encountered an error. Please try again.";
+    const maxRetries = 5;
+
+    for (let i = 0; i < maxRetries; i++) {
+        try {
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                if (response.status === 429) {
+                    throw new Error('Rate limit exceeded. Retrying...');
+                }
+                throw new Error(`API error: ${response.status}`);
+            }
+
+            const result = await response.json();
+            const candidate = result.candidates?.[0];
+
+            if (candidate && candidate.content?.parts?.[0]?.text) {
+                responseText = candidate.content.parts[0].text;
+            } else {
+                 responseText = "I received an empty response. Could you rephrase your question?";
+            }
+            break; // Success, break the loop
+
+        } catch (error) {
+            console.error("Gemini API Error:", error);
+            // On any error, fall back to local assistant instead of failing silently
+            responseText = localAssistantResponse(userPrompt);
+            break;
+        }
+    }
+
+    // 4. Display model response
+    loadingIndicator.classList.remove('visible');
+    sendBtn.disabled = false;
+    addMessage(responseText, 'model');
+}
+
+sendBtn.addEventListener('click', sendMessage);
+
+// Initialize system on load
+window.onload = () => {
+    // Initialize the footer text and parameter display
+    mfTypeFooter.textContent = mfTypeSelect.options[mfTypeSelect.selectedIndex].text + 's';
+    updateMFParamsDisplay();
+    // compute initial chart for default values
+    computeAndShow();
+    // Set chart colors based on initial theme
+    setChartColors(body.classList.contains('dark-mode'));
+};
+
+</script>
+</body>
+</html>
